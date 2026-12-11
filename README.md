@@ -2,9 +2,9 @@
 
 Android 游戏性能监控浮窗，默认顶部横向平铺。为“无 Root，已安装 Shizuku”的使用方式实现。
 
-[正式版 1.4.1](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.4.1) · [1.5.0 预发行版](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.5.0-preview.1) · [历史更新](CHANGELOG.md) · [问题反馈](https://github.com/SakuraMurasame/MurasameRTSS/issues)
+[正式版 1.5.0](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.5.0) · [1.5.0 预发行版](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.5.0-preview.1) · [历史更新](CHANGELOG.md) · [问题反馈](https://github.com/SakuraMurasame/MurasameRTSS/issues)
 
-1.5.0 可分别为竖屏和横屏设置浮窗位置和字号。两种方向默认位于顶部。选择左、右或四个角落时，指标名称与数值上下排列。预发行版可以与正式版同时安装，发布页同时提供 SHA-256 校验文件。
+1.5.0 可分别为竖屏和横屏设置浮窗位置和字号。两种方向默认位于顶部。选择左、右或四个角落时，指标名称与数值上下排列。正式版和预发行版的发布页均提供 SHA-256 校验文件。
 
 新版侧栏整体滑入/滑出，栏目选择在收栏后衔接页面滑动与淡入淡出。
 
@@ -18,7 +18,7 @@ Android 游戏性能监控浮窗，默认顶部横向平铺。为“无 Root，�
 
 ## 安装与使用
 
-1. 从 [GitHub Releases](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.4.1) 下载并安装 `MurasameRTSS-1.4.1.apk`。可覆盖同签名旧版并保留配置与历史记录。
+1. 下载并安装 `MurasameRTSS-1.5.0.apk`。正式版沿用 1.4.1 的签名，可覆盖升级并保留配置与历史记录。[GitHub Releases](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.5.0)
 2. 在 Shizuku 中通过无线调试启动服务。
 3. 打开 MurasameRTSS，在“监控”页允许悬浮窗和通知，点击“连接 / 授权 Shizuku”。
 4. 点击“开始监控”，再切回游戏。可先开启“同时监控应用耗电”（默认关闭，需 Shizuku 授权），下次开始监控时一起记录耗电，停止时保存。单独开启的耗电监控继续运行；隐藏或暂停性能采样不会停止耗电记录，手动停止耗电后须下次重新开始性能监控才会自动启动。
@@ -27,7 +27,7 @@ Android 游戏性能监控浮窗，默认顶部横向平铺。为“无 Root，�
 7. “记录”页的“监控时自动记录”默认开启：开始监控即记录，停止监控即保存。可同时查看 15 项纵向曲线；关闭开关后也可以手动开始。点任意曲线同步选择时刻，点击“时间范围 / 删除”管理数据。
 8. 在“监控 → 应用耗电”或“记录 → 应用耗电记录”开启独立后台耗电监控。首次采样建立基线，下一次采样后显示各程序耗电占比与 mAh；点击程序查看前台 / 后台 / 未归类的分时功耗。可手动选时间范围、历史记录及删除整次记录。详细口径见 [应用耗电说明](BATTERY_MONITOR.md)。
 
-安装包支持 Android 10 及以上，使用项目本地开发证书签名。源码和 APK 不包含签名私钥。自行构建时请妥善保留生成的 `signing/development.jks`，用于更新自己构建的版本；自行构建的 APK 不能直接覆盖不同签名的发布版。
+安装包支持 Android 10 及以上。预发行版使用独立包名，可与正式版同时安装，两者分别保存配置与历史记录。自行构建时请妥善保留本机生成的 `signing/development.jks`。覆盖升级要求新旧安装包的包名与签名一致。
 
 ## 语言
 
