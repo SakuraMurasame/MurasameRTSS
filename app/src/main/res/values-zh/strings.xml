@@ -162,8 +162,19 @@
     <string name="msg_158" formatted="false">"0% 为全透明。此设备上限 "</string>
     <string name="msg_159" formatted="false">"%：按系统触摸穿透规则限制整窗遮挡，文字也会略微透底。"</string>
     <string name="msg_160" formatted="false">"距顶部安全区域"</string>
+    <string name="overlay_orientation_portrait" formatted="false">"竖屏"</string>
+    <string name="overlay_orientation_landscape" formatted="false">"横屏"</string>
+    <string name="overlay_position" formatted="false">"浮窗位置"</string>
+    <string name="overlay_position_top" formatted="false">"上"</string>
+    <string name="overlay_position_bottom" formatted="false">"下"</string>
+    <string name="overlay_position_left" formatted="false">"左"</string>
+    <string name="overlay_position_right" formatted="false">"右"</string>
+    <string name="overlay_position_top_left" formatted="false">"左上"</string>
+    <string name="overlay_position_bottom_left" formatted="false">"左下"</string>
+    <string name="overlay_position_top_right" formatted="false">"右上"</string>
+    <string name="overlay_position_bottom_right" formatted="false">"右下"</string>
     <string name="msg_161" formatted="false">"显示指标分隔线"</string>
-    <string name="msg_162" formatted="false">"改为纵向排列"</string>
+    <string name="msg_162" formatted="false">"顶部和底部浮窗纵向排列"</string>
     <string name="msg_163" formatted="false">"刷新速度"</string>
     <string name="msg_164" formatted="false">"默认每秒刷新一次。高频采样会增加监控本身的开销。"</string>
     <string name="msg_165" formatted="false">"1000 ms · 推荐"</string>
@@ -185,7 +196,7 @@
     <string name="msg_181" formatted="false">"：确认传感器含义后选择"</string>
     <string name="msg_182" formatted="false">"传感器已更新"</string>
     <string name="msg_183" formatted="false">"关于程序"</string>
-    <string name="msg_184" formatted="false">"MurasameRTSS · 1.4.1\nAndroid 游戏性能浮窗与本地曲线记录"</string>
+    <string name="msg_184" formatted="false">"MurasameRTSS · %s\nAndroid 游戏性能浮窗与本地曲线记录"</string>
     <string name="msg_185" formatted="false">"丛雨程序图标"</string>
     <string name="msg_186" formatted="false">"历史更新"</string>
     <string name="msg_187" formatted="false">"日期 / 版本 / 更新内容"</string>

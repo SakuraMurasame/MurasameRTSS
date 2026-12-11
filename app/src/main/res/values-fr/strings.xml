@@ -162,8 +162,19 @@
     <string name="msg_158" formatted="false">"0 % est transparent. Limite : "</string>
     <string name="msg_159" formatted="false">" %. Limite Android pour laisser passer les gestes ; le texte est aussi légèrement transparent."</string>
     <string name="msg_160" formatted="false">"Décalage sous la zone sûre"</string>
+    <string name="overlay_orientation_portrait" formatted="false">"Portrait"</string>
+    <string name="overlay_orientation_landscape" formatted="false">"Paysage"</string>
+    <string name="overlay_position" formatted="false">"Position de la superposition"</string>
+    <string name="overlay_position_top" formatted="false">"Haut"</string>
+    <string name="overlay_position_bottom" formatted="false">"Bas"</string>
+    <string name="overlay_position_left" formatted="false">"Gauche"</string>
+    <string name="overlay_position_right" formatted="false">"Droite"</string>
+    <string name="overlay_position_top_left" formatted="false">"En haut à gauche"</string>
+    <string name="overlay_position_bottom_left" formatted="false">"En bas à gauche"</string>
+    <string name="overlay_position_top_right" formatted="false">"En haut à droite"</string>
+    <string name="overlay_position_bottom_right" formatted="false">"En bas à droite"</string>
     <string name="msg_161" formatted="false">"Afficher les séparateurs"</string>
-    <string name="msg_162" formatted="false">"Disposition verticale"</string>
+    <string name="msg_162" formatted="false">"Empiler verticalement en haut et en bas"</string>
     <string name="msg_163" formatted="false">"Intervalle d’actualisation"</string>
     <string name="msg_164" formatted="false">"Une fois par seconde par défaut. Une collecte plus rapide augmente la charge du suivi."</string>
     <string name="msg_165" formatted="false">"1000 ms · Recommandé"</string>
@@ -185,7 +196,7 @@
     <string name="msg_181" formatted="false">" : vérifiez la fonction du capteur avant de choisir"</string>
     <string name="msg_182" formatted="false">"Capteur mis à jour"</string>
     <string name="msg_183" formatted="false">"À propos de l’application"</string>
-    <string name="msg_184" formatted="false">"MurasameRTSS · 1.4.1\nSuperposition de performances Android et courbes locales"</string>
+    <string name="msg_184" formatted="false">"MurasameRTSS · %s\nSuperposition de performances Android et courbes locales"</string>
     <string name="msg_185" formatted="false">"Icône Murasame"</string>
     <string name="msg_186" formatted="false">"Historique des versions"</string>
     <string name="msg_187" formatted="false">"Date / Version / Modifications"</string>

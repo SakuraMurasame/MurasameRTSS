@@ -39,7 +39,9 @@ public final class MonitorService extends Service implements android.content.Sha
     private boolean attached, collecting, suspended, destroyed;
     private long overlayRetryDelay = OVERLAY_RETRY_DELAY_MS;
     private long lastConnect;
-    private int availableWidth;
+    private int availableWidth, availableHeight, fontSize;
+    private boolean landscape;
+    private OverlayPlacement placement = OverlayPlacement.TOP;
     private final Runnable reflow = () -> { if (!destroyed) resize(); };
     private final Runnable retryOverlay = this::showIfNeeded;
     private final ComponentCallbacks windowConfiguration = new ComponentCallbacks() {
@@ -224,29 +226,41 @@ public final class MonitorService extends Service implements android.content.Sha
         return PendingIntent.getService(this, code, new Intent(this, MonitorService.class).setAction(action), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
     private void resize() {
-        int width;
+        int width, height;
         if (Build.VERSION.SDK_INT >= 30) {
             WindowMetrics wm = windows.getCurrentWindowMetrics();
             android.graphics.Insets insets = wm.getWindowInsets().getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            width = wm.getBounds().width() - insets.left - insets.right;
+            android.graphics.Rect bounds = wm.getBounds();
+            width = bounds.width() - insets.left - insets.right;
+            height = bounds.height() - insets.top - insets.bottom;
+            landscape = bounds.width() > bounds.height();
         } else {
             android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
-            windows.getDefaultDisplay().getMetrics(dm); width = dm.widthPixels;
+            windows.getDefaultDisplay().getMetrics(dm);
+            width = dm.widthPixels;
+            height = dm.heightPixels;
+            landscape = dm.widthPixels > dm.heightPixels;
         }
         availableWidth = Math.max(1, width);
-        int oldWidth = params.width, oldY = params.y;
+        availableHeight = Math.max(1, height);
+        int oldWidth = params.width, oldHeight = params.height, oldY = params.y, oldGravity = params.gravity;
         float oldAlpha = params.alpha;
-        overlay.maxWidth(availableWidth);
+        placement = prefs.placement(landscape);
+        fontSize = prefs.font(landscape);
+        int topOffset = Math.round(prefs.offset() * overlay.getResources().getDisplayMetrics().density);
+        params.y = placement.vertical < 0 ? Math.max(0, Math.min(topOffset, availableHeight - 1)) : 0;
+        params.gravity = overlayGravity(placement);
+        int fitHeight = availableHeight - params.y;
+        overlay.configure(availableWidth, fitHeight, fontSize, placement.isStacked());
         overlay.update(latest == null ? new Snapshot() : latest);
-        // Root WRAP_CONTENT can use Android's preferred dialog width before trying
-        // the screen width. Measure against the full safe area, then size the window
-        // explicitly so an otherwise fitting row is never wrapped by that heuristic.
+        // Measure against the safe area to bypass the preferred dialog width of WRAP_CONTENT.
         overlay.measure(View.MeasureSpec.makeMeasureSpec(availableWidth, View.MeasureSpec.AT_MOST),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                View.MeasureSpec.makeMeasureSpec(fitHeight, View.MeasureSpec.AT_MOST));
         params.width = overlay.getMeasuredWidth();
-        params.y = Math.round(prefs.offset() * overlay.getResources().getDisplayMetrics().density);
+        params.height = overlay.getMeasuredHeight();
         params.alpha = OverlayView.safeWindowAlpha(this);
-        if (attached && (oldWidth != params.width || oldY != params.y || oldAlpha != params.alpha)) {
+        if (attached && (oldWidth != params.width || oldHeight != params.height || oldY != params.y
+                || oldGravity != params.gravity || oldAlpha != params.alpha)) {
             try { windows.updateViewLayout(overlay, params); }
             catch (RuntimeException e) {
                 Log.w("MurasameRTSS", "Could not update overlay layout", e);
@@ -254,6 +268,19 @@ public final class MonitorService extends Service implements android.content.Sha
                 scheduleOverlayRetry();
             }
         }
+    }
+    private static int overlayGravity(OverlayPlacement placement) {
+        int horizontal = switch (placement.horizontal) {
+            case -1 -> Gravity.LEFT;
+            case 1 -> Gravity.RIGHT;
+            default -> Gravity.CENTER_HORIZONTAL;
+        };
+        int vertical = switch (placement.vertical) {
+            case -1 -> Gravity.TOP;
+            case 1 -> Gravity.BOTTOM;
+            default -> Gravity.CENTER_VERTICAL;
+        };
+        return horizontal | vertical;
     }
     private boolean shouldShowOverlay() {
         return running && !hidden && !paused && !suspended && !destroyed;
@@ -329,11 +356,14 @@ public final class MonitorService extends Service implements android.content.Sha
     @Override public IBinder onBind(Intent intent) { return null; }
     @Override protected void dump(java.io.FileDescriptor fd, java.io.PrintWriter writer, String[] args) {
         writer.println("MurasameRTSS running=" + running + " hidden=" + hidden + " paused=" + paused);
-        writer.println("font=" + prefs.font() + " backgroundOpacity=" + prefs.opacity() + " windowAlpha=" + params.alpha);
+        writer.println("font=" + fontSize + " backgroundOpacity=" + prefs.opacity() + " windowAlpha=" + params.alpha);
         int[] location = new int[2]; overlay.getLocationOnScreen(location);
         writer.println("overlay attached=" + attached + " x=" + location[0] + " y=" + location[1]
                 + " width=" + overlay.getWidth() + " height=" + overlay.getHeight());
-        writer.println("layout availableWidth=" + availableWidth + " requestedWidth=" + params.width + " rows=" + overlay.rowCount());
+        writer.println("layout availableWidth=" + availableWidth + " requestedWidth=" + params.width
+                + " rows=" + overlay.rowCount() + " availableHeight=" + availableHeight
+                + " orientation=" + (landscape ? "landscape" : "portrait") + " placement=" + placement
+                + " stacked=" + overlay.isStacked() + " renderedTextPx=" + overlay.renderedTextSize());
         writer.println("history active=" + history.active + " status=" + history.status);
         writer.println("autoRecord=" + prefs.autoRecord());
         writer.println("batteryWithMonitor=" + prefs.batteryWithMonitor() + " session=" + sessionToken);

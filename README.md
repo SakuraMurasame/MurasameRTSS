@@ -1,14 +1,14 @@
-# MurasameRTSS 1.4.1
+# MurasameRTSS 1.5.0
 
 Android 游戏性能监控浮窗，默认顶部横向平铺。为“无 Root，已安装 Shizuku”的使用方式实现。
 
-[下载 APK](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.4.1) · [历史更新](CHANGELOG.md) · [问题反馈](https://github.com/SakuraMurasame/MurasameRTSS/issues)
+[正式版 1.4.1](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.4.1) · [1.5.0 预发行版](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.5.0-preview.1) · [历史更新](CHANGELOG.md) · [问题反馈](https://github.com/SakuraMurasame/MurasameRTSS/issues)
 
-1.4.1 安装包为 `MurasameRTSS-1.4.1.apk`，发布页同时提供 SHA-256 校验文件。
+1.5.0 可分别为竖屏和横屏设置浮窗位置和字号。两种方向默认位于顶部。选择左、右或四个角落时，指标名称与数值上下排列。预发行版可以与正式版同时安装，发布页同时提供 SHA-256 校验文件。
 
 新版侧栏整体滑入/滑出，栏目选择在收栏后衔接页面滑动与淡入淡出。
 
-新版：`dist/MurasameRTSS-1.4.1.apk`。微调按钮支持长按连续移动；点击左侧丛雨头像展开导航，收起后导航完全隐藏，主标题右对齐。本次正式发布包含时间轴、侧栏动画、自动更新及耗电联动。验证范围见 [1.4.1 检查报告](TEST_REPORT_1.4.1.md)。
+1.4.1 正式版包含时间轴、侧栏动画、自动更新及耗电联动。验证范围见 [1.4.1 检查报告](TEST_REPORT_1.4.1.md)。
 
 ## 自动检查更新
 
@@ -22,7 +22,7 @@ Android 游戏性能监控浮窗，默认顶部横向平铺。为“无 Root，�
 2. 在 Shizuku 中通过无线调试启动服务。
 3. 打开 MurasameRTSS，在“监控”页允许悬浮窗和通知，点击“连接 / 授权 Shizuku”。
 4. 点击“开始监控”，再切回游戏。可先开启“同时监控应用耗电”（默认关闭，需 Shizuku 授权），下次开始监控时一起记录耗电，停止时保存。单独开启的耗电监控继续运行；隐藏或暂停性能采样不会停止耗电记录，手动停止耗电后须下次重新开始性能监控才会自动启动。
-5. 在“样式”页选择暗色、亮色或跟随系统主题，并调整字号、黑底不透明度、顶部间距、分隔线和刷新速度；设置会立即应用。主页也提供字号与黑底不透明度快捷滑块。
+5. 在“样式”页可分别设置竖屏和横屏的浮窗位置与字号，也可以调整主题、黑底不透明度、顶部间距、分隔线和刷新速度。设置会立即应用，主页的字号滑块调整当前方向的字号。
 6. 在“指标”页开关和排序显示项目。在通知栏可隐藏、暂停或停止；也可添加“性能浮窗”快捷设置磁贴。
 7. “记录”页的“监控时自动记录”默认开启：开始监控即记录，停止监控即保存。可同时查看 15 项纵向曲线；关闭开关后也可以手动开始。点任意曲线同步选择时刻，点击“时间范围 / 删除”管理数据。
 8. 在“监控 → 应用耗电”或“记录 → 应用耗电记录”开启独立后台耗电监控。首次采样建立基线，下一次采样后显示各程序耗电占比与 mAh；点击程序查看前台 / 后台 / 未归类的分时功耗。可手动选时间范围、历史记录及删除整次记录。详细口径见 [应用耗电说明](BATTERY_MONITOR.md)。
@@ -115,7 +115,7 @@ Android 12+ 的整窗 alpha 取 `getMaximumObscuringOpacityForTouch() - 0.01`；
 .\test.ps1 -Jdk 'C:\Program Files\Android\openjdk\jdk-21.0.8'
 ```
 
-构建脚本使用 SDK 自带 AAPT2、AIDL、D8、zipalign 和 apksigner，所有中间产物写入项目 `build/`，不会修改系统 SDK。输出 `dist/MurasameRTSS-1.4.1.apk` 和 SHA-256 校验文件。
+构建脚本使用 SDK 自带 AAPT2、AIDL、D8、zipalign 和 apksigner，所有中间产物写入项目 `build/`，不会修改系统 SDK。默认输出 `dist/MurasameRTSS-1.5.0.apk` 和 SHA-256 校验文件。加上 `-Preview` 可构建独立包名的 `dist/MurasameRTSS-1.5.0-preview.1.apk`。
 
 也可在 Android Studio 中打开本目录，通过 AGP 8.13.0 / Gradle 8.13 构建。Shizuku 13.1.5 依赖已固定版本并随源码保存在 `vendor/`。
 

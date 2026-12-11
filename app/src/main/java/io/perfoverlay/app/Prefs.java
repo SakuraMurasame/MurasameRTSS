@@ -12,7 +12,17 @@ public final class Prefs {
         if (!store.getBoolean("features_v2", false)) store.edit().putBoolean("features_v2", true)
                 .putBoolean("metric_FPS", true).putBoolean("metric_DEVICE_POWER", true).apply();
     }
-    public int font() { return store.getInt("font", 12); }
+    public int font(boolean landscape) {
+        int size = store.getInt(landscape ? "landscape_font" : "portrait_font", store.getInt("font", 12));
+        return Math.max(8, Math.min(30, size));
+    }
+    public void setFont(boolean landscape, int size) { put(landscape ? "landscape_font" : "portrait_font", size); }
+    public OverlayPlacement placement(boolean landscape) {
+        return OverlayPlacement.fromPreference(store.getString(landscape ? "landscape_placement" : "portrait_placement", OverlayPlacement.TOP.name()));
+    }
+    public void setPlacement(boolean landscape, OverlayPlacement placement) {
+        put(landscape ? "landscape_placement" : "portrait_placement", placement.name());
+    }
     public int opacity() { return store.getInt("opacity", 55); }
     public int offset() { return store.getInt("offset", 0); }
     public int interval() { return store.getInt("interval", 1000); }

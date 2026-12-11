@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -146,8 +147,9 @@ public final class MainActivity extends Activity {
         b.setPadding(dp(12), dp(10), dp(12), dp(10)); b.setMinHeight(dp(44)); b.setMinWidth(0);
         b.setOnClickListener(v -> action.run()); return b;
     }
-    private void fullButton(LinearLayout l, String label, Runnable action, boolean primary) {
+    private Button fullButton(LinearLayout l, String label, Runnable action, boolean primary) {
         Button b = button(label, action, primary); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(9); l.addView(b, lp);
+        return b;
     }
     private void buildPage() {
         rememberPosition();
@@ -184,20 +186,34 @@ public final class MainActivity extends Activity {
         FrameLayout frame = new FrameLayout(this); frame.setBackground(theme.shape(this, theme.surface, 12, true));
         frame.setPadding(dp(8), dp(8), dp(8), dp(8)); frame.setMinimumHeight(dp(58));
         preview = new OverlayView(this, prefs); preview.setAlpha(OverlayView.safeWindowAlpha(this));
-        preview.maxWidth(getResources().getDisplayMetrics().widthPixels - dp(100));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        OverlayView measuredPreview=preview;
-        frame.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{ if(r-l!=or-ol)measuredPreview.maxWidth(Math.max(1,r-l-frame.getPaddingLeft()-frame.getPaddingRight())); });
+        OverlayView measuredPreview = preview;
+        frame.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+            if (r - l != or - ol) configurePreview(measuredPreview, frame);
+        });
         frame.addView(preview, lp); c.addView(frame, new LinearLayout.LayoutParams(-1, -2));
         if (page == 0) {
             LinearLayout controls = new LinearLayout(this);
             LinearLayout font = column(), opacity = column();
             LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, -2, 1); cell.rightMargin = dp(12);
             controls.addView(font, cell); controls.addView(opacity, new LinearLayout.LayoutParams(0, -2, 1)); c.addView(controls);
-            slider(font, I18n.t("字号"), 8, 30, prefs.font(), " sp", value -> prefs.put("font", value));
+            boolean landscape = isLandscape();
+            slider(font, I18n.t("字号"), 8, 30, prefs.font(landscape), " sp", value -> prefs.setFont(landscape, value));
             int max = (int)Math.floor(OverlayView.safeWindowAlpha(this) * 100 + .001f);
             slider(opacity, I18n.t("黑底不透明度"), 0, max, Math.min(max, prefs.opacity()), "%", value -> prefs.put("opacity", value));
         }
+    }
+    private boolean isLandscape() {
+        return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+    private void configurePreview(OverlayView view, FrameLayout frame) {
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        int width = frame.getWidth() > 0 ? frame.getWidth() - frame.getPaddingLeft() - frame.getPaddingRight()
+                : metrics.widthPixels - dp(100);
+        int height = metrics.heightPixels - frame.getPaddingTop() - frame.getPaddingBottom();
+        boolean landscape = isLandscape();
+        boolean stacked = prefs.placement(landscape).isStacked();
+        view.configure(Math.max(1, width), Math.max(1, height), prefs.font(landscape), stacked);
     }
     private void monitorPage() {
         LinearLayout control = card("", "");
@@ -291,15 +307,16 @@ public final class MainActivity extends Activity {
     private void stylePage() {
         LinearLayout appearance = card(I18n.t("外观主题"), I18n.t("界面主题与浮窗黑底透明度分别设置。"));
         fullButton(appearance, themeName() + "  ›", this::chooseTheme, false);
+        overlaySettings(false);
+        overlaySettings(true);
         previewCard();
         LinearLayout c = card(I18n.t("文字与黑底"), I18n.t("黑底紧贴文字测量尺寸，不使用固定宽高。"));
-        slider(c, I18n.t("字号"), 8, 30, prefs.font(), " sp", value -> prefs.put("font", value));
         int max = (int) Math.floor(OverlayView.safeWindowAlpha(this) * 100 + .001f);
         slider(c, I18n.t("黑底不透明度"), 0, max, Math.min(max, prefs.opacity()), "%", value -> prefs.put("opacity", value));
         c.addView(text(I18n.t("0% 为全透明。此设备上限 ") + max + I18n.t("%：按系统触摸穿透规则限制整窗遮挡，文字也会略微透底。"), 12, MUTED));
         slider(c, I18n.t("距顶部安全区域"), 0, 120, prefs.offset(), " dp", value -> prefs.put("offset", value));
         toggle(c, I18n.t("显示指标分隔线"), prefs.separators(), value -> prefs.put("separators", value));
-        toggle(c, I18n.t("改为纵向排列"), prefs.vertical(), value -> prefs.put("vertical", value));
+        toggle(c, I18n.t("顶部和底部浮窗纵向排列"), prefs.vertical(), value -> prefs.put("vertical", value));
         LinearLayout rate = card(I18n.t("刷新速度"), I18n.t("默认每秒刷新一次。高频采样会增加监控本身的开销。"));
         String[] options = {"250 ms", "500 ms", I18n.t("1000 ms · 推荐"), "2000 ms"}; int[] intervals = {250, 500, 1000, 2000};
         RadioGroup group = new RadioGroup(this);
@@ -308,6 +325,30 @@ public final class MainActivity extends Activity {
         LinearLayout presets = card(I18n.t("快速预设"), I18n.t("切换预设会替换显示项目；字号和透明度保持当前设置。"));
         fullButton(presets, I18n.t("顶部常用：频率 / 内存 / 温度 / 功率"), () -> preset(false), false);
         fullButton(presets, I18n.t("极简：CPU / 内存 / 电池温度"), () -> preset(true), false);
+    }
+    private void overlaySettings(boolean landscape) {
+        String orientation = landscape ? I18n.t("横屏") : I18n.t("竖屏");
+        LinearLayout c = card(orientation, "");
+        String position = I18n.t("浮窗位置");
+        String title = orientation + " · " + position;
+        String selection = placementLabel(prefs.placement(landscape));
+        Button chooser = fullButton(c, position + " · " + selection, () -> chooseOverlayPlacement(landscape, title), false);
+        chooser.setContentDescription(title + " · " + selection);
+        slider(c, I18n.t("字号"), 8, 30, prefs.font(landscape), " sp", value -> prefs.setFont(landscape, value));
+    }
+    private void chooseOverlayPlacement(boolean landscape, String title) {
+        OverlayPlacement[] placements = OverlayPlacement.values();
+        String[] labels = new String[placements.length];
+        for (int i = 0; i < placements.length; i++) labels[i] = placementLabel(placements[i]);
+        new AlertDialog.Builder(this).setTitle(title)
+                .setSingleChoiceItems(labels, prefs.placement(landscape).ordinal(), (dialog, which) -> {
+                    prefs.setPlacement(landscape, placements[which]);
+                    dialog.dismiss();
+                    buildPage();
+                }).setNegativeButton(I18n.t("取消"), null).show();
+    }
+    private String placementLabel(OverlayPlacement placement) {
+        return I18n.t("浮窗位置 · " + placement.label);
     }
     private void preset(boolean minimal) {
         for (Metric m : Metric.values()) prefs.put("metric_" + m.name(), minimal ? m == Metric.CPU_FREQ || m == Metric.RAM || m == Metric.BAT_TEMP : m.defaultOn);
@@ -350,7 +391,9 @@ public final class MainActivity extends Activity {
     private void diagnosticsPage() {
         LinearLayout language = card(I18n.t("语言"), I18n.t("语言切换立即生效，监控和记录不会中断。"));
         fullButton(language, I18n.t("应用语言") + " · " + languageName(), this::chooseLanguage, false);
-        LinearLayout about = card(I18n.t("关于程序"), I18n.t("MurasameRTSS · 1.4.1\nAndroid 游戏性能浮窗与本地曲线记录"));
+        String installedVersion = AppUpdates.get(this).installed;
+        LinearLayout about = card(I18n.t("关于程序"),
+                String.format(I18n.t("MurasameRTSS · %s\nAndroid 游戏性能浮窗与本地曲线记录"), installedVersion));
         ImageView icon = new ImageView(this); icon.setImageResource(R.drawable.murasame_character);
         icon.setContentDescription(I18n.t("丛雨程序图标")); about.addView(icon, new LinearLayout.LayoutParams(dp(88), dp(88)));
         LinearLayout updateCard=card(I18n.t("软件更新"),"GitHub · SakuraMurasame/MurasameRTSS"); updateUi.populate(updateCard,theme);
@@ -361,7 +404,7 @@ public final class MainActivity extends Activity {
         fullButton(c, I18n.t("复制诊断报告"), () -> {
             getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(I18n.t("MurasameRTSS 诊断"), diagnosticText())); toast(I18n.t("已复制"));
         }, false);
-        LinearLayout limits = card(I18n.t("当前版本"), "MurasameRTSS 1.4.1 · Android 10+");
+        LinearLayout limits = card(I18n.t("当前版本"), "MurasameRTSS " + installedVersion + " · Android 10+");
         limits.addView(text(I18n.t("新增应用呈现 FPS / 帧间隔：由 Shizuku 读取前台应用图层的 SurfaceFlinger 时间戳；与游戏内部渲染帧数、屏幕 Hz 不同。\n\n新增整机功耗估算：仅未接外部电源且正在放电时提供。充电时请查看电池侧功率，不能将其当成整机功耗。\n\nCPU/GPU 独立功耗仍未适配。GPU 权限被 ROM 拒绝时会明确说明；Shizuku 不等于 Root。"), 13, MUTED));
     }
     private String themeName() {
@@ -425,6 +468,7 @@ public final class MainActivity extends Activity {
         if (preview != null) {
             boolean live = MonitorService.running && MonitorService.latest != null;
             previewTitle.setText(live ? I18n.t("实时数据") + (MonitorService.paused ? I18n.t(" · 已暂停") : "") : I18n.t("布局示例 · 非实测"));
+            configurePreview(preview, (FrameLayout) preview.getParent());
             preview.update(live ? MonitorService.latest : Snapshot.demo());
         }
         if (permissions != null) permissions.setText(I18n.t("悬浮窗") + (Settings.canDrawOverlays(this) ? " ✓" : " !")

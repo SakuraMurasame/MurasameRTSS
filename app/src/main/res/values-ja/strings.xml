@@ -162,8 +162,19 @@
     <string name="msg_158" formatted="false">"0% で透明。端末上限："</string>
     <string name="msg_159" formatted="false">"%。Android のタッチ通過制限により文字も少し透けます。"</string>
     <string name="msg_160" formatted="false">"上部安全領域からの距離"</string>
+    <string name="overlay_orientation_portrait" formatted="false">"縦画面"</string>
+    <string name="overlay_orientation_landscape" formatted="false">"横画面"</string>
+    <string name="overlay_position" formatted="false">"オーバーレイ位置"</string>
+    <string name="overlay_position_top" formatted="false">"上"</string>
+    <string name="overlay_position_bottom" formatted="false">"下"</string>
+    <string name="overlay_position_left" formatted="false">"左"</string>
+    <string name="overlay_position_right" formatted="false">"右"</string>
+    <string name="overlay_position_top_left" formatted="false">"左上"</string>
+    <string name="overlay_position_bottom_left" formatted="false">"左下"</string>
+    <string name="overlay_position_top_right" formatted="false">"右上"</string>
+    <string name="overlay_position_bottom_right" formatted="false">"右下"</string>
     <string name="msg_161" formatted="false">"項目間の区切り線"</string>
-    <string name="msg_162" formatted="false">"縦に並べる"</string>
+    <string name="msg_162" formatted="false">"上・下の表示を縦に並べる"</string>
     <string name="msg_163" formatted="false">"更新間隔"</string>
     <string name="msg_164" formatted="false">"既定は毎秒 1 回です。高頻度の取得は監視自体の負荷を増やします。"</string>
     <string name="msg_165" formatted="false">"1000 ms · 推奨"</string>
@@ -185,7 +196,7 @@
     <string name="msg_181" formatted="false">"：センサーの意味を確認して選択"</string>
     <string name="msg_182" formatted="false">"センサーを変更しました"</string>
     <string name="msg_183" formatted="false">"アプリについて"</string>
-    <string name="msg_184" formatted="false">"MurasameRTSS · 1.4.1\nAndroid ゲーム性能表示とローカル記録グラフ"</string>
+    <string name="msg_184" formatted="false">"MurasameRTSS · %s\nAndroid ゲーム性能表示とローカル記録グラフ"</string>
     <string name="msg_185" formatted="false">"ムラサメのアプリアイコン"</string>
     <string name="msg_186" formatted="false">"更新履歴"</string>
     <string name="msg_187" formatted="false">"日付／バージョン／更新内容"</string>

@@ -1,6 +1,7 @@
-param(
+﻿param(
     [string]$Sdk = $env:ANDROID_SDK_ROOT,
-    [string]$Jdk = $env:JAVA_HOME
+    [string]$Jdk = $env:JAVA_HOME,
+    [switch]$Preview
 )
 $ErrorActionPreference = 'Stop'
 $taskRoot = $PSScriptRoot
@@ -37,10 +38,30 @@ function Assert-Exit([string]$stage) { if ($LASTEXITCODE -ne 0) { throw "$stage 
 Assert-Exit 'Resource compilation'
 # AGP 8+ obtains namespace from build.gradle; standalone AAPT2 needs it in its manifest copy.
 [xml]$taskManifest = Get-Content -LiteralPath (Join-Path $taskRoot 'app\src\main\AndroidManifest.xml') -Raw
-$taskManifest.DocumentElement.SetAttribute('package', 'io.perfoverlay.app')
+$taskNamespace = 'io.perfoverlay.app'
+$taskPackage = $taskNamespace
+$taskAndroidNs = 'http://schemas.android.com/apk/res/android'
+$taskVersion = $taskManifest.DocumentElement.GetAttribute('versionName', $taskAndroidNs)
+$taskArtifactVersion = $taskVersion
+if ($Preview) {
+    # Keep the package and signing identity of the previously published preview APK.
+    $taskPackage = "$taskNamespace.issue2test"
+    $taskArtifactVersion = "$taskVersion-preview.1"
+    $taskApplication = $taskManifest.SelectSingleNode('/manifest/application')
+    foreach ($taskComponent in $taskApplication.SelectNodes('. | activity | service | receiver | provider')) {
+        $taskClass = $taskComponent.GetAttribute('name', $taskAndroidNs)
+        if ($taskClass.StartsWith('.')) {
+            $taskComponent.SetAttribute('name', $taskAndroidNs, "$taskNamespace$taskClass") | Out-Null
+        }
+    }
+    $taskApplication.SetAttribute('label', $taskAndroidNs, 'MurasameRTSS 测试版') | Out-Null
+    $taskShizukuProvider = $taskApplication.SelectSingleNode('provider')
+    $taskShizukuProvider.SetAttribute('authorities', $taskAndroidNs, "$taskPackage.shizuku") | Out-Null
+}
+$taskManifest.DocumentElement.SetAttribute('package', $taskPackage)
 $taskManifestPath = Join-Path $taskBuild 'AndroidManifest.xml'
 $taskManifest.Save($taskManifestPath)
-& (Join-Path $taskTools 'aapt2.exe') link -o (Join-Path $taskBuild 'unsigned.apk') -I $taskAndroidJar --manifest $taskManifestPath --java $taskGen (Join-Path $taskBuild 'resources.zip')
+& (Join-Path $taskTools 'aapt2.exe') link -o (Join-Path $taskBuild 'unsigned.apk') -I $taskAndroidJar --manifest $taskManifestPath --custom-package $taskNamespace --java $taskGen (Join-Path $taskBuild 'resources.zip')
 Assert-Exit 'Resource linking'
 & (Join-Path $taskTools 'aidl.exe') "-p$(Join-Path $taskPlatform 'framework.aidl')" "-I$(Join-Path $taskRoot 'app\src\main\aidl')" "-o$taskGen" (Join-Path $taskRoot 'app\src\main\aidl\io\perfoverlay\app\IHardwareService.aidl')
 Assert-Exit 'AIDL generation'
@@ -74,7 +95,8 @@ if (-not (Test-Path -LiteralPath $taskKey)) {
     & (Join-Path $Jdk 'bin\keytool.exe') -genkeypair -keystore $taskKey -storepass android -keypass android -alias perfoverlay -dname 'CN=MurasameRTSS Development' -keyalg RSA -keysize 2048 -validity 10000 -noprompt
     Assert-Exit 'Development key generation'
 }
-$taskFinal = Join-Path $taskDist 'MurasameRTSS-1.4.1.apk'
+$taskApkName = "MurasameRTSS-$taskArtifactVersion.apk"
+$taskFinal = Join-Path $taskDist $taskApkName
 & $taskJava -jar (Join-Path $taskTools 'lib\apksigner.jar') sign --ks $taskKey --ks-key-alias perfoverlay --ks-pass pass:android --key-pass pass:android --out $taskFinal $taskAligned
 Assert-Exit 'APK signing'
 & $taskJava -jar (Join-Path $taskTools 'lib\apksigner.jar') verify --verbose $taskFinal
@@ -82,6 +104,6 @@ Assert-Exit 'Signature verification'
 & (Join-Path $taskTools 'zipalign.exe') -c -p 4 $taskFinal
 Assert-Exit 'Alignment verification'
 $taskHash = (Get-FileHash -LiteralPath $taskFinal -Algorithm SHA256).Hash.ToLowerInvariant()
-[IO.File]::WriteAllText((Join-Path $taskDist 'SHA256SUMS-1.4.1.txt'), "$taskHash  MurasameRTSS-1.4.1.apk`n", [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText((Join-Path $taskDist "SHA256SUMS-$taskArtifactVersion.txt"), "$taskHash  $taskApkName`n", [Text.UTF8Encoding]::new($false))
 Write-Output "APK: $taskFinal"
 Write-Output "SHA256: $taskHash"

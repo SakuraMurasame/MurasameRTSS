@@ -1288,6 +1288,102 @@
     "de": "Abstand unter dem sicheren oberen Rand"
   },
   {
+    "key": "overlay_orientation_portrait",
+    "zh": "竖屏",
+    "en": "Portrait",
+    "ja": "縦画面",
+    "fr": "Portrait",
+    "de": "Hochformat"
+  },
+  {
+    "key": "overlay_orientation_landscape",
+    "zh": "横屏",
+    "en": "Landscape",
+    "ja": "横画面",
+    "fr": "Paysage",
+    "de": "Querformat"
+  },
+  {
+    "key": "overlay_position",
+    "zh": "浮窗位置",
+    "en": "Overlay position",
+    "ja": "オーバーレイ位置",
+    "fr": "Position de la superposition",
+    "de": "Overlay-Position"
+  },
+  {
+    "key": "overlay_position_top",
+    "lookup": "浮窗位置 · 上",
+    "zh": "上",
+    "en": "Top",
+    "ja": "上",
+    "fr": "Haut",
+    "de": "Oben"
+  },
+  {
+    "key": "overlay_position_bottom",
+    "lookup": "浮窗位置 · 下",
+    "zh": "下",
+    "en": "Bottom",
+    "ja": "下",
+    "fr": "Bas",
+    "de": "Unten"
+  },
+  {
+    "key": "overlay_position_left",
+    "lookup": "浮窗位置 · 左",
+    "zh": "左",
+    "en": "Left",
+    "ja": "左",
+    "fr": "Gauche",
+    "de": "Links"
+  },
+  {
+    "key": "overlay_position_right",
+    "lookup": "浮窗位置 · 右",
+    "zh": "右",
+    "en": "Right",
+    "ja": "右",
+    "fr": "Droite",
+    "de": "Rechts"
+  },
+  {
+    "key": "overlay_position_top_left",
+    "lookup": "浮窗位置 · 左上",
+    "zh": "左上",
+    "en": "Top left",
+    "ja": "左上",
+    "fr": "En haut à gauche",
+    "de": "Oben links"
+  },
+  {
+    "key": "overlay_position_bottom_left",
+    "lookup": "浮窗位置 · 左下",
+    "zh": "左下",
+    "en": "Bottom left",
+    "ja": "左下",
+    "fr": "En bas à gauche",
+    "de": "Unten links"
+  },
+  {
+    "key": "overlay_position_top_right",
+    "lookup": "浮窗位置 · 右上",
+    "zh": "右上",
+    "en": "Top right",
+    "ja": "右上",
+    "fr": "En haut à droite",
+    "de": "Oben rechts"
+  },
+  {
+    "key": "overlay_position_bottom_right",
+    "lookup": "浮窗位置 · 右下",
+    "zh": "右下",
+    "en": "Bottom right",
+    "ja": "右下",
+    "fr": "En bas à droite",
+    "de": "Unten rechts"
+  },
+  {
     "key": "msg_161",
     "zh": "显示指标分隔线",
     "en": "Show metric separators",
@@ -1297,11 +1393,11 @@
   },
   {
     "key": "msg_162",
-    "zh": "改为纵向排列",
-    "en": "Use vertical layout",
-    "ja": "縦に並べる",
-    "fr": "Disposition verticale",
-    "de": "Vertikal anordnen"
+    "zh": "顶部和底部浮窗纵向排列",
+    "en": "Stack top and bottom overlays vertically",
+    "ja": "上・下の表示を縦に並べる",
+    "fr": "Empiler verticalement en haut et en bas",
+    "de": "Oben und unten vertikal anordnen"
   },
   {
     "key": "msg_163",
@@ -1473,11 +1569,11 @@
   },
   {
     "key": "msg_184",
-    "zh": "MurasameRTSS · 1.4.1\nAndroid 游戏性能浮窗与本地曲线记录",
-    "en": "MurasameRTSS · 1.4.1\nAndroid gaming overlay and local performance graphs",
-    "ja": "MurasameRTSS · 1.4.1\nAndroid ゲーム性能表示とローカル記録グラフ",
-    "fr": "MurasameRTSS · 1.4.1\nSuperposition de performances Android et courbes locales",
-    "de": "MurasameRTSS · 1.4.1\nAndroid-Leistungsoverlay und lokale Verlaufsdiagramme"
+    "zh": "MurasameRTSS · %s\nAndroid 游戏性能浮窗与本地曲线记录",
+    "en": "MurasameRTSS · %s\nAndroid gaming overlay and local performance graphs",
+    "ja": "MurasameRTSS · %s\nAndroid ゲーム性能表示とローカル記録グラフ",
+    "fr": "MurasameRTSS · %s\nSuperposition de performances Android et courbes locales",
+    "de": "MurasameRTSS · %s\nAndroid-Leistungsoverlay und lokale Verlaufsdiagramme"
   },
   {
     "key": "msg_185",

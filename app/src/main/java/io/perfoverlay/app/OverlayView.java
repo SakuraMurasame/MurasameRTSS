@@ -1,6 +1,7 @@
 package io.perfoverlay.app;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -9,6 +10,7 @@ import android.hardware.input.InputManager;
 import android.os.Build;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.View;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,14 +18,19 @@ import java.util.List;
 public final class OverlayView extends View {
     private final Prefs prefs;
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint.FontMetrics fontMetrics = new Paint.FontMetrics();
     private final Paint background = new Paint(), line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final List<Metric> metrics = new ArrayList<>();
     private final List<String> labels = new ArrayList<>(), values = new ArrayList<>();
     private Snapshot snapshot = new Snapshot();
     private FlowLayout layout;
-    private float padding, rowHeight, baseline, maxWidth = 1000;
+    private float padding, rowHeight, lineHeight, baseline, maxWidth = 1000;
+    private float maxHeight = Float.POSITIVE_INFINITY;
+    private int fontSize;
+    private boolean stacked, stackedMetrics;
     public OverlayView(Context c, Prefs prefs) {
         super(c); this.prefs = prefs;
+        fontSize = prefs.font(getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE);
         text.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setClickable(false); setFocusable(false);
@@ -37,27 +44,79 @@ public final class OverlayView extends View {
         return MetricMath.touchAlpha(Build.VERSION.SDK_INT, max);
     }
     public void update(Snapshot snapshot) { this.snapshot = snapshot; requestLayout(); invalidate(); }
-    public void maxWidth(float width) { maxWidth = Math.max(1, width); requestLayout(); }
+    public void configure(float maxWidth, float maxHeight, int fontSize, boolean stacked) {
+        this.maxWidth = Math.max(1, maxWidth);
+        this.maxHeight = Math.max(1, maxHeight);
+        this.fontSize = fontSize;
+        this.stacked = stacked;
+        requestLayout();
+        invalidate();
+    }
+    public boolean isStacked() { return stacked; }
+    public float renderedTextSize() { return text.getTextSize(); }
     public int rowCount() { return layout == null ? 0 : layout.rows; }
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
-        float sp = getResources().getDisplayMetrics().scaledDensity;
-        text.setTextSize(prefs.font() * sp);
-        Paint.FontMetrics fm = text.getFontMetrics();
-        padding = text.getTextSize() * 0.5f;
-        rowHeight = fm.bottom - fm.top + text.getTextSize() * 0.45f;
-        baseline = -fm.top + text.getTextSize() * 0.225f;
         metrics.clear(); labels.clear(); values.clear();
         for (Metric m : prefs.order()) if (prefs.enabled(m)) {
-            metrics.add(m); labels.add(I18n.t(m.label) + " "); values.add(I18n.raw(snapshot.values.get(m)));
+            metrics.add(m);
+            labels.add(I18n.t(m.label) + (stacked ? "" : " "));
+            values.add(I18n.raw(snapshot.values.get(m)));
         }
+        stackedMetrics = stacked && !metrics.isEmpty();
         if (metrics.isEmpty()) { metrics.add(Metric.RAM); labels.add(""); values.add(I18n.t("请在应用中选择显示项目")); }
-        float available = maxWidth;
-        if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) available = Math.min(available, MeasureSpec.getSize(widthSpec));
+        float availableWidth = availableSize(maxWidth, widthSpec);
+        float availableHeight = availableSize(maxHeight, heightSpec);
+        float requested = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, fontSize, getResources().getDisplayMetrics());
+        setTextGeometry(requested);
+        if (stacked && !fitsSide(availableWidth, availableHeight)) {
+            // Measure alternate sizes with the same paint to keep all labels and units readable.
+            float low = 0, high = requested;
+            for (int i = 0; i < 12; i++) {
+                float size = (low + high) / 2;
+                setTextGeometry(size);
+                if (fitsSide(availableWidth, availableHeight)) low = size; else high = size;
+            }
+            setTextGeometry(low);
+        }
         float[] widths = new float[metrics.size()];
-        for (int i = 0; i < widths.length; i++) widths[i] = text.measureText(labels.get(i) + values.get(i));
-        layout = FlowLayout.compute(widths, available, text.getTextSize() * 1.25f, padding, prefs.vertical());
-        int width = Math.max(1, (int) Math.ceil(layout.width)), height = Math.max(1, (int) Math.ceil(layout.rows * rowHeight));
+        for (int i = 0; i < widths.length; i++) {
+            widths[i] = stacked ? Math.max(1, sideTextWidth(i)) : text.measureText(labels.get(i) + values.get(i));
+        }
+        layout = FlowLayout.compute(widths, availableWidth, text.getTextSize() * 1.25f, padding, stacked || prefs.vertical());
+        int width = Math.max(1, (int) Math.ceil(Math.min(availableWidth, layout.width)));
+        int height = Math.max(1, (int) Math.ceil(Math.min(availableHeight, layout.rows * rowHeight)));
         setMeasuredDimension(resolveSize(width, widthSpec), resolveSize(height, heightSpec));
+    }
+    private static float availableSize(float maximum, int spec) {
+        return MeasureSpec.getMode(spec) == MeasureSpec.UNSPECIFIED ? maximum : Math.min(maximum, MeasureSpec.getSize(spec));
+    }
+    private void setTextGeometry(float size) {
+        text.setTextSize(size);
+        text.getFontMetrics(fontMetrics);
+        padding = size * 0.5f;
+        float glyphHeight = fontMetrics.bottom - fontMetrics.top;
+        lineHeight = glyphHeight + size * 0.12f;
+        rowHeight = stackedMetrics ? 2 * lineHeight + size * 0.35f : glyphHeight + size * 0.45f;
+        baseline = -fontMetrics.top + (stackedMetrics ? size * 0.06f : size * 0.225f);
+    }
+    private boolean fitsSide(float width, float height) {
+        if (rowHeight * metrics.size() > height) return false;
+        for (int i = 0; i < metrics.size(); i++) {
+            if (sideTextWidth(i) + 2 * padding > width) return false;
+        }
+        return true;
+    }
+    private float sideTextWidth(int i) {
+        return Math.max(text.measureText(labels.get(i)), text.measureText(values.get(i)));
+    }
+    private int valueColor(Metric metric, String value) {
+        if ("--".equals(value)) return 0xFFA6B0BA;
+        switch (metric) {
+            case CPU_TEMP: case GPU_TEMP: case SOC_TEMP: case BAT_TEMP:
+                return 0xFFFFC75F;
+            default:
+                return 0xFF67E9E3;
+        }
     }
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
@@ -69,27 +128,43 @@ public final class OverlayView extends View {
         text.setShadowLayer(1.5f, 0, 1, Color.BLACK);
         for (FlowLayout.Item item : layout.items) {
             int i = item.index;
-            float y = item.row * rowHeight + baseline;
+            float top = item.row * rowHeight;
+            float y = top + baseline;
             String label = labels.get(i), value = values.get(i);
             int clip = canvas.save();
-            canvas.clipRect(item.x, item.row * rowHeight, item.x + item.width, (item.row + 1) * rowHeight);
-            String full = label + value;
-            if (text.measureText(full) > item.width) {
-                text.setColor(Color.WHITE);
-                canvas.drawText(TextUtils.ellipsize(full, text, item.width, TextUtils.TruncateAt.END).toString(), item.x, y, text);
+            canvas.clipRect(item.x, top, item.x + item.width, top + rowHeight);
+            if (stackedMetrics) {
+                text.setColor(0xFFF1F5F8);
+                canvas.drawText(label, item.x, y, text);
+                text.setColor(valueColor(metrics.get(i), value));
+                canvas.drawText(value, item.x, y + lineHeight, text);
             } else {
-                text.setColor(0xFFF1F5F8); canvas.drawText(label, item.x, y, text);
-                Metric m = metrics.get(i);
-                text.setColor(m == Metric.CPU_TEMP || m == Metric.GPU_TEMP || m == Metric.SOC_TEMP || m == Metric.BAT_TEMP ? 0xFFFFC75F : 0xFF67E9E3);
-                if ("--".equals(value)) text.setColor(0xFFA6B0BA);
-                canvas.drawText(value, item.x + text.measureText(label), y, text);
+                drawInline(canvas, item, label, value, y);
             }
             canvas.restoreToCount(clip);
-            if (prefs.separators() && item.x > padding + 1) {
-                float x = item.x - text.getTextSize() * 0.625f;
-                line.setColor(0xFF889399); line.setStrokeWidth(Math.max(1, text.getTextSize() / 20));
-                canvas.drawLine(x, item.row * rowHeight + rowHeight * .28f, x, item.row * rowHeight + rowHeight * .72f, line);
+            if (prefs.separators()) {
+                line.setColor(0xFF889399);
+                line.setStrokeWidth(Math.max(1, text.getTextSize() / 20));
+                if (stackedMetrics && item.row > 0) {
+                    float boundary = top - (rowHeight - 2 * lineHeight) / 2;
+                    canvas.drawLine(padding, boundary, getWidth() - padding, boundary, line);
+                } else if (item.x > padding + 1) {
+                    float x = item.x - text.getTextSize() * 0.625f;
+                    canvas.drawLine(x, top + rowHeight * .28f, x, top + rowHeight * .72f, line);
+                }
             }
+        }
+    }
+    private void drawInline(Canvas canvas, FlowLayout.Item item, String label, String value, float y) {
+        String full = label + value;
+        if (text.measureText(full) > item.width) {
+            text.setColor(Color.WHITE);
+            canvas.drawText(TextUtils.ellipsize(full, text, item.width, TextUtils.TruncateAt.END).toString(), item.x, y, text);
+        } else {
+            text.setColor(0xFFF1F5F8);
+            canvas.drawText(label, item.x, y, text);
+            text.setColor(valueColor(metrics.get(item.index), value));
+            canvas.drawText(value, item.x + text.measureText(label), y, text);
         }
     }
 }

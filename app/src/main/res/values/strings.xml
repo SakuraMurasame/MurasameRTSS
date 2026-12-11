@@ -162,8 +162,19 @@
     <string name="msg_158" formatted="false">"0% is transparent. Device limit: "</string>
     <string name="msg_159" formatted="false">"%. Limited by Android touch-through rules; text is slightly translucent too."</string>
     <string name="msg_160" formatted="false">"Offset below top safe area"</string>
+    <string name="overlay_orientation_portrait" formatted="false">"Portrait"</string>
+    <string name="overlay_orientation_landscape" formatted="false">"Landscape"</string>
+    <string name="overlay_position" formatted="false">"Overlay position"</string>
+    <string name="overlay_position_top" formatted="false">"Top"</string>
+    <string name="overlay_position_bottom" formatted="false">"Bottom"</string>
+    <string name="overlay_position_left" formatted="false">"Left"</string>
+    <string name="overlay_position_right" formatted="false">"Right"</string>
+    <string name="overlay_position_top_left" formatted="false">"Top left"</string>
+    <string name="overlay_position_bottom_left" formatted="false">"Bottom left"</string>
+    <string name="overlay_position_top_right" formatted="false">"Top right"</string>
+    <string name="overlay_position_bottom_right" formatted="false">"Bottom right"</string>
     <string name="msg_161" formatted="false">"Show metric separators"</string>
-    <string name="msg_162" formatted="false">"Use vertical layout"</string>
+    <string name="msg_162" formatted="false">"Stack top and bottom overlays vertically"</string>
     <string name="msg_163" formatted="false">"Refresh interval"</string>
     <string name="msg_164" formatted="false">"Default: once per second. Faster sampling increases monitoring overhead."</string>
     <string name="msg_165" formatted="false">"1000 ms · Recommended"</string>
@@ -185,7 +196,7 @@
     <string name="msg_181" formatted="false">": verify what the sensor measures before selecting"</string>
     <string name="msg_182" formatted="false">"Sensor updated"</string>
     <string name="msg_183" formatted="false">"About the app"</string>
-    <string name="msg_184" formatted="false">"MurasameRTSS · 1.4.1\nAndroid gaming overlay and local performance graphs"</string>
+    <string name="msg_184" formatted="false">"MurasameRTSS · %s\nAndroid gaming overlay and local performance graphs"</string>
     <string name="msg_185" formatted="false">"Murasame app icon"</string>
     <string name="msg_186" formatted="false">"Changelog"</string>
     <string name="msg_187" formatted="false">"Date / Version / Changes"</string>
