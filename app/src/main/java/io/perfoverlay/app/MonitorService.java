@@ -9,6 +9,7 @@ import android.hardware.display.DisplayManager;
 import android.os.*;
 import android.provider.Settings;
 import android.service.quicksettings.TileService;
+import android.util.Log;
 import android.view.*;
 import android.widget.Toast;
 import java.util.concurrent.ExecutorService;
@@ -17,6 +18,8 @@ import java.util.concurrent.Executors;
 public final class MonitorService extends Service implements android.content.SharedPreferences.OnSharedPreferenceChangeListener {
     public static final String START = "start", STOP = "stop", HIDE = "hide", PAUSE = "pause", REFRESH = "refresh";
     public static final String RECORD_START = "record_start", RECORD_STOP = "record_stop";
+    private static final long OVERLAY_RETRY_DELAY_MS = 1000;
+    private static final long MAX_OVERLAY_RETRY_DELAY_MS = 10000;
     public static volatile boolean running, hidden, paused;
     public static volatile String sessionToken = "";
     public static volatile Snapshot latest;
@@ -24,6 +27,7 @@ public final class MonitorService extends Service implements android.content.Sha
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Prefs prefs;
+    private SharedPreferences monitorState;
     private ShizukuBridge bridge;
     private Collector collector;
     private History history;
@@ -33,9 +37,11 @@ public final class MonitorService extends Service implements android.content.Sha
     private OverlayView overlay;
     private WindowManager.LayoutParams params;
     private boolean attached, collecting, suspended, destroyed;
+    private long overlayRetryDelay = OVERLAY_RETRY_DELAY_MS;
     private long lastConnect;
     private int availableWidth;
     private final Runnable reflow = () -> { if (!destroyed) resize(); };
+    private final Runnable retryOverlay = this::showIfNeeded;
     private final ComponentCallbacks windowConfiguration = new ComponentCallbacks() {
         @Override public void onConfigurationChanged(Configuration config) {
             main.removeCallbacks(reflow); main.post(reflow);
@@ -75,7 +81,7 @@ public final class MonitorService extends Service implements android.content.Sha
                         latest = completed; message = completed.backend;
                         history.capture(completed, recording);
                         updateRecordingNotice();
-                        resize(); showIfNeeded();
+                        resize();
                         main.removeCallbacks(sampleTick); main.postDelayed(sampleTick, prefs.interval());
                     }
                 });
@@ -93,13 +99,18 @@ public final class MonitorService extends Service implements android.content.Sha
     private final BroadcastReceiver screen = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             suspended = !getSystemService(PowerManager.class).isInteractive() || getSystemService(KeyguardManager.class).isKeyguardLocked();
-            if (suspended) { history.gap(); removeOverlay(); main.removeCallbacks(sampleTick); }
-            else { main.removeCallbacks(sampleTick); main.post(sampleTick); }
+            main.removeCallbacks(sampleTick);
+            if (suspended) { history.gap(); removeOverlay(); }
+            else {
+                showIfNeeded();
+                if (running && !paused) main.post(sampleTick);
+            }
         }
     };
     @Override public void onCreate() {
         super.onCreate();
         prefs = new Prefs(this); bridge = new ShizukuBridge(this); collector = new Collector(this, prefs, bridge);
+        monitorState = getSharedPreferences("monitor_session", MODE_PRIVATE);
         history = History.get(this);
         Context visual = this;
         if (Build.VERSION.SDK_INT >= 30) {
@@ -109,6 +120,16 @@ public final class MonitorService extends Service implements android.content.Sha
         windows = visual.getSystemService(WindowManager.class);
         windowContext = visual;
         overlay = new OverlayView(visual, prefs);
+        overlay.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) {
+                attached = true;
+                main.removeCallbacks(retryOverlay);
+            }
+            @Override public void onViewDetachedFromWindow(View view) {
+                attached = false;
+                scheduleOverlayRetry();
+            }
+        });
         params = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
@@ -130,13 +151,19 @@ public final class MonitorService extends Service implements android.content.Sha
         resize();
     }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        String action = intent == null ? STOP : intent.getAction();
+        boolean restoring = intent == null;
+        String action = restoring ? null : intent.getAction();
         if (STOP.equals(action)) { stopSelf(); return START_NOT_STICKY; }
         // Stale notification actions must never resurrect monitoring after it was stopped.
-        if (!running && !START.equals(action)) { stopSelf(); return START_NOT_STICKY; }
+        if (!running && !restoring && !START.equals(action)) { stopSelf(); return START_NOT_STICKY; }
         if (!Settings.canDrawOverlays(this)) { Toast.makeText(this, I18n.t("请先允许显示在其他应用上层"), Toast.LENGTH_LONG).show(); stopSelf(); return START_NOT_STICKY; }
         boolean newMonitoring = !running;
-        if (newMonitoring) { running = true; hidden = false; paused = false; latest = null; }
+        if (newMonitoring) {
+            running = true;
+            hidden = restoring && monitorState.getBoolean(HIDE, false);
+            paused = restoring && monitorState.getBoolean(PAUSE, false);
+            latest = null;
+        }
         if (HIDE.equals(action)) hidden = !hidden;
         if (PAUSE.equals(action)) { paused = !paused; history.gap(); }
         if (RECORD_START.equals(action)) history.begin();
@@ -150,12 +177,15 @@ public final class MonitorService extends Service implements android.content.Sha
             message = "系统拒绝启动前台服务";
             Toast.makeText(this, I18n.raw(message), Toast.LENGTH_LONG).show(); stopSelf(); return START_NOT_STICKY;
         }
-        // Only a new monitoring session auto-starts. Manual end must stay ended
-        // through hide/pause/refresh and repeated START intents.
-        if (newMonitoring && prefs.autoRecord()) history.begin();
+        if ((newMonitoring && !restoring) || HIDE.equals(action) || PAUSE.equals(action)) {
+            monitorState.edit().putBoolean(HIDE, hidden).putBoolean(PAUSE, paused).apply();
+        }
         if (newMonitoring) {
             sessionToken = java.util.UUID.randomUUID().toString();
-            if (prefs.batteryWithMonitor()) startLinkedBattery();
+            if (!restoring) {
+                if (prefs.autoRecord()) history.begin();
+                if (prefs.batteryWithMonitor()) startLinkedBattery();
+            }
         }
         suspended = !getSystemService(PowerManager.class).isInteractive() || getSystemService(KeyguardManager.class).isKeyguardLocked();
         if (prefs.shizuku()) bridge.connect();
@@ -163,7 +193,7 @@ public final class MonitorService extends Service implements android.content.Sha
         main.removeCallbacks(sampleTick);
         if (!paused && !suspended) main.post(sampleTick);
         updateTile();
-        return START_NOT_STICKY;
+        return START_STICKY;
     }
     private void startLinkedBattery() {
         if (!ShizukuBridge.authorized()) {
@@ -218,17 +248,46 @@ public final class MonitorService extends Service implements android.content.Sha
         params.alpha = OverlayView.safeWindowAlpha(this);
         if (attached && (oldWidth != params.width || oldY != params.y || oldAlpha != params.alpha)) {
             try { windows.updateViewLayout(overlay, params); }
-            catch (RuntimeException e) { removeOverlay(); }
+            catch (RuntimeException e) {
+                Log.w("MurasameRTSS", "Could not update overlay layout", e);
+                removeOverlay();
+                scheduleOverlayRetry();
+            }
+        }
+    }
+    private boolean shouldShowOverlay() {
+        return running && !hidden && !paused && !suspended && !destroyed;
+    }
+    private void scheduleOverlayRetry() {
+        if (shouldShowOverlay() && !main.hasCallbacks(retryOverlay)) {
+            main.postDelayed(retryOverlay, overlayRetryDelay);
+            overlayRetryDelay = Math.min(overlayRetryDelay * 2, MAX_OVERLAY_RETRY_DELAY_MS);
         }
     }
     private void showIfNeeded() {
-        if (attached || hidden || paused || suspended || destroyed) return;
-        try { resize(); windows.addView(overlay, params); attached = true; }
-        catch (RuntimeException e) { message = "浮窗创建失败，请检查权限"; stopSelf(); }
+        if (attached || !shouldShowOverlay()) return;
+        main.removeCallbacks(retryOverlay);
+        if (!Settings.canDrawOverlays(this)) {
+            message = "悬浮窗权限已关闭";
+            stopSelf();
+            return;
+        }
+        try {
+            resize();
+            windows.addView(overlay, params);
+            attached = true;
+            overlayRetryDelay = OVERLAY_RETRY_DELAY_MS;
+        }
+        catch (RuntimeException e) {
+            Log.w("MurasameRTSS", "Could not attach overlay", e);
+            scheduleOverlayRetry();
+        }
     }
     private void removeOverlay() {
-        if (attached) { try { windows.removeViewImmediate(overlay); } catch (RuntimeException ignored) { } }
+        main.removeCallbacks(retryOverlay);
+        if (!attached) return;
         attached = false;
+        try { windows.removeViewImmediate(overlay); } catch (RuntimeException ignored) { }
     }
     @Override public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config); main.removeCallbacks(reflow); main.post(reflow);
