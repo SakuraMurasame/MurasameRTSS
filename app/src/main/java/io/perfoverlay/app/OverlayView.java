@@ -24,6 +24,7 @@ public final class OverlayView extends View {
     private final List<String> labels = new ArrayList<>(), values = new ArrayList<>();
     private Snapshot snapshot = new Snapshot();
     private FlowLayout layout;
+    private float[] rowOffsets;
     private float padding, rowHeight, lineHeight, baseline, maxWidth = 1000;
     private float maxHeight = Float.POSITIVE_INFINITY;
     private int fontSize;
@@ -82,7 +83,11 @@ public final class OverlayView extends View {
         for (int i = 0; i < widths.length; i++) {
             widths[i] = stacked ? Math.max(1, sideTextWidth(i)) : text.measureText(labels.get(i) + values.get(i));
         }
-        layout = FlowLayout.compute(widths, availableWidth, text.getTextSize() * 1.25f, padding, stacked || prefs.vertical());
+        boolean vertical = stacked || prefs.vertical();
+        layout = FlowLayout.compute(widths, availableWidth, text.getTextSize() * 1.25f, padding, vertical);
+        boolean centerRows = !vertical && layout.rows > 1
+                && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        rowOffsets = centerRows ? layout.centeredRowOffsets(padding) : null;
         int width = Math.max(1, (int) Math.ceil(Math.min(availableWidth, layout.width)));
         int height = Math.max(1, (int) Math.ceil(Math.min(availableHeight, layout.rows * rowHeight)));
         setMeasuredDimension(resolveSize(width, widthSpec), resolveSize(height, heightSpec));
@@ -131,7 +136,9 @@ public final class OverlayView extends View {
             float top = item.row * rowHeight;
             float y = top + baseline;
             String label = labels.get(i), value = values.get(i);
+            float offset = rowOffsets == null ? 0 : rowOffsets[item.row];
             int clip = canvas.save();
+            if (offset != 0) canvas.translate(offset, 0);
             canvas.clipRect(item.x, top, item.x + item.width, top + rowHeight);
             if (stackedMetrics) {
                 text.setColor(0xFFF1F5F8);
@@ -149,7 +156,7 @@ public final class OverlayView extends View {
                     float boundary = top - (rowHeight - 2 * lineHeight) / 2;
                     canvas.drawLine(padding, boundary, getWidth() - padding, boundary, line);
                 } else if (item.x > padding + 1) {
-                    float x = item.x - text.getTextSize() * 0.625f;
+                    float x = item.x + offset - text.getTextSize() * 0.625f;
                     canvas.drawLine(x, top + rowHeight * .28f, x, top + rowHeight * .72f, line);
                 }
             }

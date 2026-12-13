@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $taskClasses = Join-Path $PSScriptRoot 'build\tests'
 New-Item -ItemType Directory -Force -Path $taskClasses | Out-Null
 $taskSource = Join-Path $PSScriptRoot 'app\src\main\java\io\perfoverlay\app'
-& (Join-Path $Jdk 'bin\javac.exe') -encoding UTF-8 --release 17 -d $taskClasses (Join-Path $taskSource 'MetricMath.java') (Join-Path $taskSource 'FlowLayout.java') (Join-Path $taskSource 'FrameMath.java') (Join-Path $PSScriptRoot 'tests\CoreTests.java')
+& (Join-Path $Jdk 'bin\javac.exe') -encoding UTF-8 --release 17 -d $taskClasses (Join-Path $taskSource 'MetricMath.java') (Join-Path $taskSource 'FlowLayout.java') (Join-Path $taskSource 'FrameMath.java') (Join-Path $taskSource 'OverlayPlacement.java') (Join-Path $PSScriptRoot 'tests\CoreTests.java')
 if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed' }
 & (Join-Path $Jdk 'bin\java.exe') -ea -cp $taskClasses CoreTests
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }

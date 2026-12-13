@@ -1,6 +1,7 @@
 import io.perfoverlay.app.MetricMath;
 import io.perfoverlay.app.FlowLayout;
 import io.perfoverlay.app.FrameMath;
+import io.perfoverlay.app.OverlayPlacement;
 import java.util.Random;
 
 public final class CoreTests {
@@ -31,6 +32,7 @@ public final class CoreTests {
         check(!MetricMath.isTemperatureSensor("socd"), "State of charge is not SoC temperature");
         check(MetricMath.isTemperatureSensor("gpuss-0"), "Known GPU thermal sensor");
         testFrames();
+        testOverlayCenter();
         close(MetricMath.touchAlpha(30, .8f), 1, "Pre Android 12 alpha");
         check(MetricMath.touchAlpha(31, .8f) < .8f, "Touch limit margin");
         check(MetricMath.touchAlpha(35, .5f) < .5f, "Use device touch limit, not hardcoded .8");
@@ -45,6 +47,9 @@ public final class CoreTests {
         check(line.rows == 1, "Wide landscape fits one row"); close(line.width, 300, "Background fits text width");
         FlowLayout wrap = FlowLayout.compute(new float[]{100, 80, 90}, 220, 10, 5, false);
         check(wrap.rows == 2, "Narrow viewport wraps complete metrics");
+        float[] offsets = wrap.centeredRowOffsets(5);
+        close(offsets[0], 0, "The widest row fills the overlay");
+        close(offsets[1], 50, "A shorter wrapped row shares the same center");
         FlowLayout vertical = FlowLayout.compute(new float[]{100, 80, 90}, 400, 10, 5, true);
         check(vertical.rows == 3, "Vertical layout"); close(vertical.width, 110, "Vertical black background follows longest value");
         Random random = new Random(71);
@@ -63,6 +68,32 @@ public final class CoreTests {
             }
         }
         System.out.println("PASS: " + assertions + " assertions (units, sentinels, touch opacity, layout invariants)");
+    }
+    private static void testOverlayCenter() {
+        int screen = 2560;
+        for (OverlayPlacement placement : OverlayPlacement.values()) {
+            check(placement.centerOffset(false, 108, 0) == 0, "Portrait keeps its usual gravity");
+            check(placement.widthLimit(false, 1440, 0, 108) == 1332, "Portrait uses the entire safe area");
+            if (placement != OverlayPlacement.TOP && placement != OverlayPlacement.BOTTOM) {
+                check(placement.centerOffset(true, 108, 0) == 0, "Sides and corners stay anchored");
+                check(placement.widthLimit(true, screen, 108, 0) == 2452, "Side placement keeps its available width");
+                continue;
+            }
+            for (int[] edges : new int[][]{{0, 0}, {108, 0}, {0, 108}, {48, 48}, {109, 30}, {30, 109}}) {
+                int left = edges[0], right = edges[1];
+                int limit = placement.widthLimit(true, screen, left, right);
+                int offset = placement.centerOffset(true, left, right);
+                for (int width : new int[]{1356, 1357, limit}) {
+                    int x = left + (screen - left - right - width) / 2 + offset;
+                    check(Math.abs(2 * x + width - screen) <= 1, "Landscape overlay is centered on the display");
+                    check(x >= left && x + width <= screen - right, "Landscape overlay clears both insets");
+                }
+            }
+        }
+        int limit = OverlayPlacement.TOP.widthLimit(true, screen, 108, 0);
+        check(limit == 2344, "A 108 px cutout reserves 108 px on both sides");
+        check(FlowLayout.compute(new float[]{1200, 1200}, limit, 8, 5, false).rows == 2,
+                "A row too wide to center wraps whole metrics");
     }
     private static void testFrames() {
         long now = 100_000_000_000L;

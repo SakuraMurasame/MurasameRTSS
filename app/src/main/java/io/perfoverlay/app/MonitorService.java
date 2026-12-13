@@ -4,7 +4,10 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.ServiceInfo;
 import android.content.res.Configuration;
+import android.graphics.Insets;
 import android.graphics.PixelFormat;
+import android.graphics.Point;
+import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.os.*;
 import android.provider.Settings;
@@ -225,27 +228,54 @@ public final class MonitorService extends Service implements android.content.Sha
     private PendingIntent action(String action, int code) {
         return PendingIntent.getService(this, code, new Intent(this, MonitorService.class).setAction(action), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
-    private void resize() {
-        int width, height;
+    private void updateDisplayBounds() {
         if (Build.VERSION.SDK_INT >= 30) {
             WindowMetrics wm = windows.getCurrentWindowMetrics();
-            android.graphics.Insets insets = wm.getWindowInsets().getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            android.graphics.Rect bounds = wm.getBounds();
-            width = bounds.width() - insets.left - insets.right;
-            height = bounds.height() - insets.top - insets.bottom;
+            Rect bounds = wm.getBounds();
             landscape = bounds.width() > bounds.height();
-        } else {
-            android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
-            windows.getDefaultDisplay().getMetrics(dm);
-            width = dm.widthPixels;
-            height = dm.heightPixels;
-            landscape = dm.widthPixels > dm.heightPixels;
+            placement = prefs.placement(landscape);
+            WindowInsets insets = wm.getWindowInsets();
+            // Keep wrapping stable when system bars hide, but match the live frame for gravity.
+            Insets safe = insets.getInsetsIgnoringVisibility(params.getFitInsetsTypes());
+            Insets visible = insets.getInsets(params.getFitInsetsTypes());
+            availableWidth = placement.widthLimit(landscape, bounds.width(), safe.left, safe.right);
+            availableHeight = Math.max(1, bounds.height() - safe.top - safe.bottom);
+            params.x = placement.centerOffset(landscape, visible.left, visible.right);
+            return;
         }
-        availableWidth = Math.max(1, width);
-        availableHeight = Math.max(1, height);
-        int oldWidth = params.width, oldHeight = params.height, oldY = params.y, oldGravity = params.gravity;
-        float oldAlpha = params.alpha;
+
+        // Android 10 reports usable metrics separately from the physical display and its cutout.
+        Display display = windows.getDefaultDisplay();
+        android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+        display.getMetrics(dm);
+        landscape = dm.widthPixels > dm.heightPixels;
         placement = prefs.placement(landscape);
+        availableWidth = Math.max(1, dm.widthPixels);
+        availableHeight = Math.max(1, dm.heightPixels);
+        params.x = 0;
+        if (landscape && placement.horizontal == 0) {
+            Point size = new Point();
+            display.getRealSize(size);
+            DisplayCutout cutout = display.getCutout();
+            int left = cutout == null ? 0 : cutout.getSafeInsetLeft();
+            int right = cutout == null ? 0 : cutout.getSafeInsetRight();
+            if (overlay.isAttachedToWindow()) {
+                Rect frame = new Rect();
+                overlay.getWindowVisibleDisplayFrame(frame);
+                if (!frame.isEmpty() && frame.width() >= dm.widthPixels) {
+                    left = Math.max(left, frame.left);
+                    right = Math.max(right, size.x - frame.right);
+                }
+            }
+            availableWidth = Math.min(availableWidth, placement.widthLimit(landscape, size.x, left, right));
+            params.x = placement.centerOffset(landscape, left, right);
+        }
+    }
+    private void resize() {
+        int oldWidth = params.width, oldHeight = params.height, oldGravity = params.gravity;
+        int oldX = params.x, oldY = params.y;
+        float oldAlpha = params.alpha;
+        updateDisplayBounds();
         fontSize = prefs.font(landscape);
         int topOffset = Math.round(prefs.offset() * overlay.getResources().getDisplayMetrics().density);
         params.y = placement.vertical < 0 ? Math.max(0, Math.min(topOffset, availableHeight - 1)) : 0;
@@ -259,7 +289,7 @@ public final class MonitorService extends Service implements android.content.Sha
         params.width = overlay.getMeasuredWidth();
         params.height = overlay.getMeasuredHeight();
         params.alpha = OverlayView.safeWindowAlpha(this);
-        if (attached && (oldWidth != params.width || oldHeight != params.height || oldY != params.y
+        if (attached && (oldWidth != params.width || oldHeight != params.height || oldX != params.x || oldY != params.y
                 || oldGravity != params.gravity || oldAlpha != params.alpha)) {
             try { windows.updateViewLayout(overlay, params); }
             catch (RuntimeException e) {

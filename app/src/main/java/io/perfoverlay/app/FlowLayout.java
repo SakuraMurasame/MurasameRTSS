@@ -15,6 +15,15 @@ public final class FlowLayout {
     public final List<Item> items = new ArrayList<>();
     public float width;
     public int rows;
+    public float[] centeredRowOffsets(float padding) {
+        float[] offsets = new float[rows];
+        // The last item in each row gives its padded right edge.
+        for (Item item : items) {
+            float rowWidth = item.x + item.width + padding;
+            offsets[item.row] = (width - rowWidth) / 2;
+        }
+        return offsets;
+    }
     public static FlowLayout compute(float[] widths, float maxWidth, float gap, float padding, boolean vertical) {
         FlowLayout result = new FlowLayout();
         float available = Math.max(1, maxWidth - 2 * padding), x = 0;

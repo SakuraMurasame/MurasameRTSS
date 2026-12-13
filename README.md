@@ -1,8 +1,10 @@
-# MurasameRTSS 1.5.0
+# MurasameRTSS 1.5.1
 
 Android 游戏性能监控浮窗，默认顶部横向平铺。为“无 Root，已安装 Shizuku”的使用方式实现。
 
-[正式版 1.5.0](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.5.0) · [1.5.0 预发行版](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.5.0-preview.1) · [历史更新](CHANGELOG.md) · [问题反馈](https://github.com/SakuraMurasame/MurasameRTSS/issues)
+[正式版 1.5.1](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.5.1) · [1.5.0 预发行版](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.5.0-preview.1) · [历史更新](CHANGELOG.md) · [问题反馈](https://github.com/SakuraMurasame/MurasameRTSS/issues)
+
+1.5.1 修复了挖孔屏和刘海屏的横屏浮窗偏移。顶部和底部浮窗按整块屏幕居中，横向排列的指标换行后也会逐行居中。
 
 1.5.0 可分别为竖屏和横屏设置浮窗位置和字号。两种方向默认位于顶部。选择左、右或四个角落时，指标名称与数值上下排列。正式版和预发行版的发布页均提供 SHA-256 校验文件。
 
@@ -18,7 +20,7 @@ Android 游戏性能监控浮窗，默认顶部横向平铺。为“无 Root，�
 
 ## 安装与使用
 
-1. 下载并安装 `MurasameRTSS-1.5.0.apk`。正式版沿用 1.4.1 的签名，可覆盖升级并保留配置与历史记录。[GitHub Releases](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.5.0)
+1. 下载并安装 `MurasameRTSS-1.5.1.apk`。正式版沿用 1.5.0 的签名，可覆盖升级并保留配置与历史记录。[GitHub Releases](https://github.com/SakuraMurasame/MurasameRTSS/releases/tag/v1.5.1)
 2. 在 Shizuku 中通过无线调试启动服务。
 3. 打开 MurasameRTSS，在“监控”页允许悬浮窗和通知，点击“连接 / 授权 Shizuku”。
 4. 点击“开始监控”，再切回游戏。可先开启“同时监控应用耗电”（默认关闭，需 Shizuku 授权），下次开始监控时一起记录耗电，停止时保存。单独开启的耗电监控继续运行；隐藏或暂停性能采样不会停止耗电记录，手动停止耗电后须下次重新开始性能监控才会自动启动。
@@ -115,7 +117,7 @@ Android 12+ 的整窗 alpha 取 `getMaximumObscuringOpacityForTouch() - 0.01`；
 .\test.ps1 -Jdk 'C:\Program Files\Android\openjdk\jdk-21.0.8'
 ```
 
-构建脚本使用 SDK 自带 AAPT2、AIDL、D8、zipalign 和 apksigner，所有中间产物写入项目 `build/`，不会修改系统 SDK。默认输出 `dist/MurasameRTSS-1.5.0.apk` 和 SHA-256 校验文件。加上 `-Preview` 可构建独立包名的 `dist/MurasameRTSS-1.5.0-preview.1.apk`。
+构建脚本使用 SDK 自带 AAPT2、AIDL、D8、zipalign 和 apksigner，所有中间产物写入项目 `build/`，不会修改系统 SDK。默认输出 `dist/MurasameRTSS-1.5.1.apk` 和 SHA-256 校验文件。加上 `-Preview` 可构建独立包名的 `dist/MurasameRTSS-1.5.1-preview.1.apk`。
 
 也可在 Android Studio 中打开本目录，通过 AGP 8.13.0 / Gradle 8.13 构建。Shizuku 13.1.5 依赖已固定版本并随源码保存在 `vendor/`。
 

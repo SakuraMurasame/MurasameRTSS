@@ -21,6 +21,17 @@ public enum OverlayPlacement {
 
     public boolean isStacked() { return horizontal != 0; }
 
+    public int widthLimit(boolean landscape, int displayWidth, int left, int right) {
+        // Mirror the larger inset so a centered, full-width row still clears both edges.
+        int reserved = landscape && horizontal == 0 ? 2 * Math.max(left, right) : left + right;
+        return Math.max(1, displayWidth - reserved);
+    }
+
+    public int centerOffset(boolean landscape, int left, int right) {
+        // Gravity centers in the inset frame and rounds down, so round the correction up.
+        return landscape && horizontal == 0 ? (int) Math.ceil((right - left) / 2.0) : 0;
+    }
+
     static OverlayPlacement fromPreference(String name) {
         try { return valueOf(name); }
         catch (IllegalArgumentException e) { return TOP; }
